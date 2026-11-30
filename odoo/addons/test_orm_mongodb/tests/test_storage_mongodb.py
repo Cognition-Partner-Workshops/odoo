@@ -80,6 +80,14 @@ class TestStorageMongodb(TransactionCase):
                 with self.assertRaisesRegex(ValueError, 'duplicate storage slice model'):
                     storage_slice.load_slices('booth')
 
+    def test_slice_fence_compares_decimal_values_not_scales(self):
+        def document(quantity):
+            return {'line': [{'id': 1, 'quantity': Decimal128(quantity)}]}
+
+        canonical = storage_slice._canonical_document
+        self.assertEqual(canonical(document('11.00')), canonical(document('11.0')))
+        self.assertNotEqual(canonical(document('11.00')), canonical(document('11.01')))
+
     def test_fence_accepts_remote_uri_only_for_allowlisted_database(self):
         uri = 'mongodb://booth.example.invalid:27017'
         with (

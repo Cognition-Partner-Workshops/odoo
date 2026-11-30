@@ -5,11 +5,28 @@ import json
 import logging
 import os
 from collections import defaultdict
+from decimal import localcontext
 from pathlib import Path
 
 from odoo.tools import SQL
 
 _logger = logging.getLogger(__name__)
+
+
+def _canonical_document(document):
+    from bson.decimal128 import Decimal128, create_decimal128_context  # noqa: PLC0415
+
+    def normalize(value):
+        if isinstance(value, Decimal128):
+            with localcontext(create_decimal128_context()):
+                return Decimal128(value.to_decimal().normalize())
+        if isinstance(value, dict):
+            return {key: normalize(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [normalize(item) for item in value]
+        return value
+
+    return normalize(document)
 
 
 def load_slices(db_name):
@@ -108,7 +125,7 @@ def fence(env, name, *, seed=False):
     def canonical(docs, name, junction):
         result = []
         for doc in docs:
-            doc = dict(doc)
+            doc = _canonical_document(doc)
             if junction:
                 doc.pop('_id', None)
             for key in arrays[name]:
