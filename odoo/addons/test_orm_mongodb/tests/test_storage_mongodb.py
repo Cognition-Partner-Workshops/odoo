@@ -1,7 +1,10 @@
 import datetime as dt
+import json
 import os
 import unittest
 from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import psycopg2.errors
@@ -12,7 +15,7 @@ from bson.decimal128 import Decimal128
 from odoo import Command, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.orm import storage_mongodb
+from odoo.orm import storage_mongodb, storage_slice
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import SQL, mute_logger, sql
 from odoo.tools.translate import TranslationImporter
@@ -56,6 +59,25 @@ class TestStorageMongodb(TransactionCase):
             self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth')
             os.environ['ODOO_MONGODB_DATABASE'] = 'odoo_booth_po'
             self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth_po')
+
+    def test_cold_slice_config_is_database_scoped_and_disjoint(self):
+        slices = {
+            'sales': {'models': ['sale.order', 'sale.order.line'], 'mode': 'reads'},
+            'purchase': {'models': ['purchase.order'], 'mode': 'writes'},
+        }
+        with TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'slices.json'
+            with patch.dict(os.environ, {'ODOO_MONGODB_SLICE_CONFIG': str(config)}):
+                config.write_text(json.dumps({'postgres_database': 'booth', 'slices': slices}))
+                self.assertEqual(storage_slice.load_slices('other'), {})
+                self.assertEqual(storage_slice.load_slices('booth'), {
+                    'sale.order': ('sales', 'reads'), 'sale.order.line': ('sales', 'reads'),
+                    'purchase.order': ('purchase', 'writes'),
+                })
+                slices['purchase']['models'].append('sale.order.line')
+                config.write_text(json.dumps({'postgres_database': 'booth', 'slices': slices}))
+                with self.assertRaisesRegex(ValueError, 'duplicate storage slice model'):
+                    storage_slice.load_slices('booth')
 
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({

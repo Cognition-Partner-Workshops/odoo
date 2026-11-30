@@ -2541,8 +2541,10 @@ class BaseModel(metaclass=MetaModel):
         self = self.with_context(prefetch_fields=False)
 
         if self._storage == 'mongodb':
-            storage_mongodb.auto_init(self)
-            return
+            if not self._storage_slice_mode:
+                storage_mongodb.auto_init(self)
+                return
+            storage_mongodb.ensure_indexes(self)
 
         cr = self.env.cr
         update_custom_fields = self.env.context.get('update_custom_fields', False)
@@ -4044,7 +4046,7 @@ class BaseModel(metaclass=MetaModel):
         # determine SQL updates, grouped by set of updated fields:
         # {(col1, col2, col3): [(id, val1, val2, val3)]}
         updates = defaultdict(list)
-        if self._storage == 'mongodb':
+        if self._storage == 'mongodb' and self._storage_slice_mode != 'reads':
             storage_mongodb.update(self, list(self._ids), vals_list)
             vals_list = [
                 {fname: val for fname, val in vals.items() if fname in self._shadow_columns}
@@ -4118,6 +4120,9 @@ class BaseModel(metaclass=MetaModel):
                 values=SQL(", ").join(rows),
                 columns=SQL(", ").join(columns),
             ))
+
+        if self._storage_slice_mode == 'reads':
+            storage_mongodb.update(self, list(self._ids), vals_list)
 
         # update parent_path
         if parent_records:
