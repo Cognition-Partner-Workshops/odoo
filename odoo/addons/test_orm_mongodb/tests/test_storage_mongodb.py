@@ -5,7 +5,8 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import psycopg2.errors
 import pymongo.collection
@@ -95,6 +96,44 @@ class TestStorageMongodb(TransactionCase):
                 with self.assertRaisesRegex(storage_mongodb.StorageError, 'is not allowed'):
                     storage_slice.fence(self.env, 'unknown', seed=True)
                 client.assert_not_called()
+
+    def test_fence_reconciles_only_embedded_relations_owned_by_slice(self):
+        model = SimpleNamespace(
+            _table='purchase_order',
+            _fields={
+                name: SimpleNamespace(
+                    store=True, type='many2many', relation=table,
+                    model_name='purchase.order', comodel_name=comodel,
+                )
+                for name, table, comodel in (
+                    ('invoice_ids', 'account_move_purchase_order_rel', 'account.move'),
+                    ('picking_ids', 'purchase_order_stock_picking_rel', 'stock.picking'),
+                )
+            },
+        )
+        env = MagicMock()
+        env.registry.storage_slices = {'purchase.order': ('purchase', 'reads')}
+        env.__getitem__.return_value = model
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.side_effect = [[(42,)], [(42, 9)]]
+        layout = {'collection': 'purchaseOrder', 'paths': {'id': '_id'}}
+        collection = MagicMock()
+        collection.find.return_value = [{'_id': 42, 'stockPickingRel': [{'stockPickingId': 9}]}]
+        target = {storage_mongodb.collection_prefix(env.cr.dbname) + 'purchaseOrder': collection}
+
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+        ):
+            storage_slice.fence(env, 'purchase')
+            queries = [call.args[0].code for call in env.cr.execute.call_args_list]
+            self.assertNotIn('account_move_purchase_order_rel', ' '.join(queries))
+            self.assertIn('purchase_order_stock_picking_rel', queries[0])
+            self.assertIn('purchase_order_stock_picking_rel', queries[-1])
+            collection.find.return_value = [{'_id': 42}]
+            env.cr.fetchall.side_effect = [[(42,)], [(42, 9)]]
+            with self.assertRaisesRegex(ValueError, 'differs between PostgreSQL and MongoDB: purchaseOrder'):
+                storage_slice.fence(env, 'purchase')
 
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({

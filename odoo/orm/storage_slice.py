@@ -54,6 +54,11 @@ def fence(env, name, *, seed=False):
         field.relation for model in models.values() for field in model._fields.values()
         if field.store and field.type == 'many2many' and field.relation in relations
     }
+    root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
+    relation_tables = {
+        table for table in relation_tables
+        if relations[table][1] is None or relations[table][0]['collection'] in root_collections
+    }
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 
