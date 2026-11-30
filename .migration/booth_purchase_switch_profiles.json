@@ -1,0 +1,4 @@
+{
+  "atlas": {"postgres_database": "odoo_booth_po", "http_port": 8074},
+  "local": {"postgres_database": "odoo_booth_po_cutover_test", "http_port": 8075}
+}
