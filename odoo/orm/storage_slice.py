@@ -38,13 +38,10 @@ def load_slices(db_name):
 
 
 def fence(env, name, *, seed=False):
-    """Check a stopped clone, optionally reseeding its local MongoDB from source."""
+    """Check a stopped clone, optionally reseeding its allowlisted MongoDB target from source."""
     from . import storage_mongodb as mongo  # noqa: PLC0415
 
-    if os.environ.get('ODOO_MONGODB_URI', mongo.DEFAULT_URI) not in (
-        'mongodb://localhost:27017', 'mongodb://127.0.0.1:27017',
-    ):
-        raise ValueError('The booth fence requires local MongoDB')
+    database = mongo.get_database()
     members = {model: mode for model, (slice_name, mode) in env.registry.storage_slices.items() if slice_name == name}
     if not members:
         raise ValueError(f'Unknown storage slice {name!r}')
@@ -112,7 +109,6 @@ def fence(env, name, *, seed=False):
             result.append(json_util.dumps(doc, sort_keys=True))
         return sorted(result)
 
-    database = mongo.get_database()
     prefix = mongo.collection_prefix(env.cr.dbname)
     for name, docs in ([(key, list(value.values())) for key, value in roots.items()] + list(junctions.items())):
         collection = database[prefix + name]

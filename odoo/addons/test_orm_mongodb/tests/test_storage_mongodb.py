@@ -79,6 +79,23 @@ class TestStorageMongodb(TransactionCase):
                 with self.assertRaisesRegex(ValueError, 'duplicate storage slice model'):
                     storage_slice.load_slices('booth')
 
+    def test_fence_accepts_remote_uri_only_for_allowlisted_database(self):
+        uri = 'mongodb://booth.example.invalid:27017'
+        with (
+            patch.dict(os.environ, {'ODOO_MONGODB_URI': uri}),
+            patch.object(storage_mongodb, '_client') as client,
+        ):
+            with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': 'odoo_booth_po'}):
+                with self.assertRaisesRegex(ValueError, 'Unknown storage slice'):
+                    storage_slice.fence(self.env, 'unknown')
+                client.assert_called_once_with(uri)
+                client.return_value.get_database.assert_called_once_with('odoo_booth_po')
+            client.reset_mock()
+            with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': 'not_allowlisted'}):
+                with self.assertRaisesRegex(storage_mongodb.StorageError, 'is not allowed'):
+                    storage_slice.fence(self.env, 'unknown', seed=True)
+                client.assert_not_called()
+
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({
             'company_id': self.company.id,
