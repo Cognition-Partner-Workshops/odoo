@@ -361,7 +361,7 @@
       "purchaseOrder"
      ],
      "write_targets": [
-      "odoo_unt13.purchaseOrder"
+      "odoo_booth_po.purchaseOrder"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -508,7 +508,7 @@
      ],
      "write_targets": [
       "odoo_unt13.productAttributeCustomValue",
-      "odoo_unt13.purchaseOrderLine",
+      "odoo_booth_po.purchaseOrderLine",
       "odoo_unt13.stockPicking"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
@@ -3799,7 +3799,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.purchaseOrder"
+    "odoo_booth_po.purchaseOrder"
    ],
    "depends_on": [
     {
@@ -5731,7 +5731,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.purchaseOrderLine"
+    "odoo_booth_po.purchaseOrderLine"
    ],
    "depends_on": [
     {
