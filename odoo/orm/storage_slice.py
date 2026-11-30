@@ -72,14 +72,24 @@ def fence(env, name, *, seed=False):
     if seed and set(members.values()) != {'source'}:
         raise ValueError('Reseed is only allowed in source mode')
     models = {env[model]._table: env[model] for model in members}
+    installed_tables = {model._table for model in env.registry.models.values()}
+    for child, (owner, _) in mongo._spec_children().items():
+        root = owner['root_table']
+        if (child in models) != (root in models and child in installed_tables):
+            raise ValueError(f'Storage slice {name!r} must include {root!r} and its embedded table {child!r} together')
     layouts = {table: mongo._layout(model) for table, model in models.items()}
     relations = mongo._spec_relations()
+    root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
     relation_tables = set()
     for model in models.values():
         for field in model._fields.values():
-            if field.store and field.type == 'many2many' and field.relation in relations:
-                if not external_mongo_relation(env.registry, field) or sql.table_exists(env.cr, field.relation):
-                    relation_tables.add(field.relation)
+            if not (field.store and field.type == 'many2many' and field.relation in relations):
+                continue
+            spec, embed = relations[field.relation]
+            if embed is not None and spec['collection'] not in root_collections:
+                continue
+            if not external_mongo_relation(env.registry, field) or sql.table_exists(env.cr, field.relation):
+                relation_tables.add(field.relation)
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 
