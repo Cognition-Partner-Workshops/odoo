@@ -1,0 +1,14 @@
+{
+  "sale_order": [
+    {"source": "sale_order_template_id", "target": "saleOrderTemplateId", "bson_type": "int"},
+    {"source": "margin", "target": "margin", "bson_type": "decimal"},
+    {"source": "margin_percent", "target": "marginPercent", "bson_type": "double"},
+    {"source": "customizable_pdf_form_fields", "target": "customizablePdfFormFields", "bson_type": "object"}
+  ],
+  "sale_order_line": [
+    {"source": "is_optional", "target": "isOptional", "bson_type": "bool"},
+    {"source": "margin", "target": "margin", "bson_type": "decimal"},
+    {"source": "margin_percent", "target": "marginPercent", "bson_type": "double"},
+    {"source": "purchase_price", "target": "purchasePrice", "bson_type": "decimal"}
+  ]
+}

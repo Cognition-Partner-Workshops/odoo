@@ -5,11 +5,28 @@ import json
 import logging
 import os
 from collections import defaultdict
+from decimal import localcontext
 from pathlib import Path
 
-from odoo.tools import SQL
+from odoo.tools import SQL, sql
 
 _logger = logging.getLogger(__name__)
+
+
+def _canonical_document(document):
+    from bson.decimal128 import Decimal128, create_decimal128_context  # noqa: PLC0415
+
+    def normalize(value):
+        if isinstance(value, Decimal128):
+            with localcontext(create_decimal128_context()):
+                return Decimal128(value.to_decimal().normalize())
+        if isinstance(value, dict):
+            return {key: normalize(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [normalize(item) for item in value]
+        return value
+
+    return normalize(document)
 
 
 def load_slices(db_name):
@@ -37,6 +54,13 @@ def load_slices(db_name):
     return models
 
 
+def external_mongo_relation(registry, field):
+    """A MongoDB relation already maintained outside the field owner's slice."""
+    owner = registry.storage_slices.get(field.model_name, (None, None))[0]
+    comodel_slice = registry.storage_slices.get(field.comodel_name, (None, None))[0]
+    return owner != comodel_slice and registry[field.comodel_name]._storage == 'mongodb'
+
+
 def fence(env, name, *, seed=False):
     """Check a stopped clone, optionally reseeding its local MongoDB from source."""
     from . import storage_mongodb as mongo  # noqa: PLC0415
@@ -53,10 +77,12 @@ def fence(env, name, *, seed=False):
     models = {env[model]._table: env[model] for model in members}
     layouts = {table: mongo._layout(model) for table, model in models.items()}
     relations = mongo._spec_relations()
-    relation_tables = {
-        field.relation for model in models.values() for field in model._fields.values()
-        if field.store and field.type == 'many2many' and field.relation in relations
-    }
+    relation_tables = set()
+    for model in models.values():
+        for field in model._fields.values():
+            if field.store and field.type == 'many2many' and field.relation in relations:
+                if not external_mongo_relation(env.registry, field) or sql.table_exists(env.cr, field.relation):
+                    relation_tables.add(field.relation)
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 
@@ -101,7 +127,7 @@ def fence(env, name, *, seed=False):
     def canonical(docs, name, junction):
         result = []
         for doc in docs:
-            doc = dict(doc)
+            doc = _canonical_document(doc)
             if junction:
                 doc.pop('_id', None)
             for key in arrays[name]:

@@ -105,6 +105,15 @@ class TestSaleOrder(SaleCommon):
         self.assertTrue(self.sale_order.state == "sale")
         self.assertTrue(self.sale_order.invoice_status == "to invoice")
 
+    def test_duplicate_order_and_sales_report_see_updated_reference(self):
+        duplicate = self.sale_order.copy()
+        self.sale_order.client_order_ref = "booth-reference"
+        duplicate.client_order_ref = self.sale_order.client_order_ref
+        self.assertIn(duplicate.id, self.sale_order._fetch_duplicate_orders()[self.sale_order.id])
+        self.assertTrue(self.env["sale.report"].search_count([
+            ("order_reference", "=", f"sale.order,{self.sale_order.id}"),
+        ]))
+
     def test_sale_order_send_to_self(self):
         # when sender(logged in user) is also present in recipients of the mail composer,
         # user should receive mail.
