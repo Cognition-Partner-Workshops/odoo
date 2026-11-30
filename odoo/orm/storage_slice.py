@@ -61,6 +61,16 @@ def external_mongo_relation(registry, field):
     return owner != comodel_slice and registry[field.comodel_name]._storage == 'mongodb'
 
 
+def _junction_stays_in_mongodb(env, field, members):
+    from . import storage_mongodb as mongo  # noqa: PLC0415
+
+    return (
+        field.comodel_name not in members
+        and env[field.comodel_name]._storage == 'mongodb'
+        and mongo.relation_layout(field, env) is not None
+    )
+
+
 def fence(env, name, *, seed=False):
     """Check a stopped clone, optionally reseeding its allowlisted MongoDB target from source."""
     from . import storage_mongodb as mongo  # noqa: PLC0415
@@ -91,6 +101,8 @@ def fence(env, name, *, seed=False):
             if embed is not None and spec['collection'] not in root_collections:
                 if not external or field.relation in mongo._mirrored_relations(env.registry):
                     external_embeds.add(field.relation)
+                continue
+            if embed is None and _junction_stays_in_mongodb(env, field, members):
                 continue
             if not external or sql.table_exists(env.cr, field.relation):
                 relation_tables.add(field.relation)

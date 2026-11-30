@@ -383,7 +383,7 @@
       "odoo_booth.productTemplateAttributeLine",
       "odoo_booth.productTemplateAttributeValueSaleOrderLineRel",
       "odoo_booth.templateAttributeValueStockMoveRel",
-      "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel"
+      "odoo_booth_po.productTemplateAttributeValuePurchaseOrderLineRel"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -4176,7 +4176,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel"
+    "odoo_booth_po.productTemplateAttributeValuePurchaseOrderLineRel"
    ],
    "depends_on": [],
    "forward_refs": [

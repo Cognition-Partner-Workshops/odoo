@@ -49,7 +49,7 @@ NOTES_HEADING = '## s3.5 units and waves'
 PURCHASE_TARGETS = {
     'purchaseOrder': 'odoo_booth_po',
     'purchaseOrderLine': 'odoo_booth_po',
-    'productTemplateAttributeValuePurchaseOrderLineRel': 'odoo_unt13',
+    'productTemplateAttributeValuePurchaseOrderLineRel': 'odoo_booth_po',
 }
 
 
