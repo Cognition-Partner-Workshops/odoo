@@ -144,6 +144,46 @@ class TestStorageMongodb(TransactionCase):
             with self.assertRaisesRegex(ValueError, 'differs between PostgreSQL and MongoDB: purchaseOrder'):
                 storage_slice.fence(env, 'purchase')
 
+    def test_fence_preserves_junction_already_served_by_mongodb(self):
+        field = SimpleNamespace(
+            store=True, type='many2many', relation='sale_order_line_stock_route_rel',
+            model_name='sale.order.line', comodel_name='stock.route',
+            column1='sale_order_line_id', column2='stock_route_id',
+        )
+        line = SimpleNamespace(
+            _table='sale_order_line', _storage=None, _fields={'route_ids': field},
+            _storage_slice_mode='source', _shadow_relations=(),
+        )
+        route = SimpleNamespace(
+            _table='stock_route', _storage='mongodb', _fields={},
+            _storage_slice_mode=None, _shadow_relations=(),
+        )
+        models = {'sale.order.line': line, 'stock.route': route}
+        env = MagicMock()
+        env.registry.models = models
+        env.registry.storage_slices = {'sale.order.line': ('sales', 'source')}
+        env.registry.__getitem__.side_effect = models.__getitem__
+        env.__getitem__.side_effect = models.__getitem__
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.side_effect = [[], [(42, 8)]]
+        layout = {'collection': 'saleOrderLine', 'paths': {'id': '_id'}}
+        root = MagicMock()
+        root.find.return_value = []
+        junction = MagicMock()
+        junction.find.return_value = [{'saleOrderLineId': 42, 'stockRouteId': 9}]
+        prefix = storage_mongodb.collection_prefix(env.cr.dbname)
+        target = {prefix + 'saleOrderLine': root, prefix + 'saleOrderLineStockRouteRel': junction}
+
+        self.assertEqual(storage_mongodb.relation_layout(field, env)['collection'], 'saleOrderLineStockRouteRel')
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, '_spec_children', return_value={}),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+        ):
+            storage_slice.fence(env, 'sales', seed=True)
+        self.assertEqual(junction.mock_calls, [])
+        self.assertNotIn(field.relation, ' '.join(str(call.args[0]) for call in env.cr.execute.call_args_list))
+
     def test_fence_rejects_missing_external_relation_mirror(self):
         relation = 'stock_reference_purchase_rel'
         purchase = SimpleNamespace(

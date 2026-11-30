@@ -54,6 +54,16 @@ def load_slices(db_name):
     return models
 
 
+def _junction_stays_in_mongodb(env, field, members):
+    from . import storage_mongodb as mongo  # noqa: PLC0415
+
+    return (
+        field.comodel_name not in members
+        and env[field.comodel_name]._storage == 'mongodb'
+        and mongo.relation_layout(field, env) is not None
+    )
+
+
 def fence(env, name, *, seed=False):
     """Check a stopped clone, optionally reseeding its allowlisted MongoDB target from source."""
     from . import storage_mongodb as mongo  # noqa: PLC0415
@@ -73,7 +83,7 @@ def fence(env, name, *, seed=False):
     layouts = {table: mongo._layout(model) for table, model in models.items()}
     relations = mongo._spec_relations()
     mapped_relations = {
-        field.relation for model in models.values() for field in model._fields.values()
+        field.relation: field for model in models.values() for field in model._fields.values()
         if field.store and field.type == 'many2many' and field.relation in relations
     }
     root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
@@ -86,7 +96,10 @@ def fence(env, name, *, seed=False):
             f'Storage slice {name!r} is missing PostgreSQL relation tables: {", ".join(sorted(missing))}. '
             'Prepare the PostgreSQL shadow schema before switching modes.'
         )
-    relation_tables = mapped_relations - external_embeds
+    relation_tables = {
+        table for table in mapped_relations.keys() - external_embeds
+        if relations[table][1] is not None or not _junction_stays_in_mongodb(env, mapped_relations[table], members)
+    }
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 
