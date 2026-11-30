@@ -1,7 +1,6 @@
 # Local Odoo booth cutover
 
-Set `ODOO_MONGODB_SLICE_CONFIG` to the path of a JSON file, and set
-`ODOO_MONGODB_PG_DATABASE` to the clone's PostgreSQL database. For example:
+Set `ODOO_MONGODB_SLICE_CONFIG` to the path of a JSON file. For example:
 
 ```json
 {
@@ -20,13 +19,18 @@ writes PostgreSQL first, with synchronous MongoDB updates in the same Odoo
 operation. `writes` serves and updates MongoDB and keeps a complete PostgreSQL
 copy for rollback. PostgreSQL still allocates IDs and coordinates ORM rollback.
 
-This procedure is for a small local clone with Odoo as the sole writer. Stop
-the server and every other writer before each step. With the old config still
+This procedure is for a small PostgreSQL clone with Odoo as the sole writer.
+MongoDB can be local or remote: set `ODOO_MONGODB_URI` by secret reference
+for a remote server and select a database from the committed allowlist with
+`ODOO_MONGODB_DATABASE` (defaults to the first entry). Leave
+`ODOO_MONGODB_PG_DATABASE` unset to keep the clone's MongoDB collections
+namespaced. Seeding replaces the contents of the slice's target collections.
+Stop the server and every other writer before each step. With the old config still
 active, start `odoo-bin shell --no-http -d odoo_booth --db_port=5433` and run:
 
 ```python
 from odoo.orm.storage_slice import fence
-fence(env, 'sales', seed=True)  # only for source -> reads, on local MongoDB
+fence(env, 'sales', seed=True)  # only for source -> reads
 ```
 
 For `reads` → `writes` or rollback from either mode to `source`, run the same
