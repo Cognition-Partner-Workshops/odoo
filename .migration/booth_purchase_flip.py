@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -8,12 +9,16 @@ import sys
 
 import psycopg2
 
+workspace = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(workspace))
+from odoo.sql_db import connection_info_for  # noqa: E402
+from odoo.tools import config as odoo_config  # noqa: E402
+
 
 parser = argparse.ArgumentParser(description="Run the shared Odoo Purchase fence against preloaded MongoDB data.")
 parser.add_argument("target", choices=("local", "atlas"))
 parser.add_argument("action", choices=("init", "status", "reads", "writes", "rollback", "start"))
 args = parser.parse_args()
-workspace = Path(__file__).resolve().parent.parent
 migration = workspace / ".migration"
 targetDb = "odoo_booth_po"
 profiles = json.loads((migration / "booth_purchase_switch_profiles.json").read_text())
@@ -57,11 +62,15 @@ if args.target == "atlas":
 else:
     env.pop("ODOO_MONGODB_PG_DATABASE", None)
 options = [
-    "-d", pgDb, "--db-filter", f"^{pgDb}$", "--db_port=5433",
-    "--max-cron-threads=0", "--no-database-list",
+    "-d", pgDb, "--db-filter", f"^{pgDb}$", "--max-cron-threads=0", "--no-database-list",
 ]
+os.chdir(workspace)
+odoo_config.parse_config(options, setup_logging=False)
+if not odoo_config["db_port"]:
+    options.append("--db_port=5433")
+    odoo_config.parse_config(options, setup_logging=False)
+
 if args.action == "start":
-    os.chdir(workspace)
     os.execve(sys.executable, [
         sys.executable, "odoo-bin", *options, "--http-interface=127.0.0.1",
         "--http-port", str(port), "--gevent-port", str(port + 2),
@@ -70,8 +79,9 @@ if args.action == "start":
 fromModes = {"reads": ("source",), "writes": ("reads",), "rollback": ("reads", "writes")}
 if mode not in fromModes[args.action]:
     sys.exit(f"Cannot run {args.action} from {mode}")
-with psycopg2.connect(dbname="postgres", port=5433) as connection, connection.cursor() as cursor:
-    cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = %s", (pgDb,))
+_, connectionInfo = connection_info_for(pgDb)
+with closing(psycopg2.connect(**connectionInfo)) as connection, connection.cursor() as cursor:
+    cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
     sessions, = cursor.fetchone()
     if sessions:
         sys.exit(f"Stop all Odoo and other writers first: {sessions} PostgreSQL sessions for {pgDb}")
