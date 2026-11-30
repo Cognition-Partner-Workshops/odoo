@@ -67,6 +67,47 @@ without reloading data with `python .migration/booth_purchase_recon.py EVIDENCE_
 (requires the booth recon environment and migration plugin checkout). Keep the
 login file, generated mode files, and evidence out of Git.
 
+## Next slices MongoDB booth demo
+
+Inventory transfer headers and pricelists (including pricing rules) switch
+independently. Stock moves, quantities, sales, and purchases stay on PostgreSQL.
+Use the booth Odoo virtualenv, the preloaded `odoo_booth_next` PostgreSQL clone
+(port 5433), and the separate `odoo_booth_next` Atlas database with the
+provisioned `MONGODB_ATLAS_URI`. See the [shared cutover guide](doc/mongodb-booth-cutover.md).
+
+From the repository root:
+
+```bash
+FLIP=.migration/booth_next_flip.py
+python "$FLIP" init                  # Once per checkout: local source-mode config
+python "$FLIP" status
+SLICE=inventory                       # Or pricelists
+python "$FLIP" "$SLICE" seed          # Source only: replace this slice's Atlas data
+python "$FLIP" "$SLICE" reads         # source → reads
+python "$FLIP" "$SLICE" writes        # reads → writes
+python "$FLIP" "$SLICE" rollback      # reads or writes → source
+```
+
+Stop Odoo and every other writer before **each** seed or transition. A failed
+parity check leaves the mode unchanged. After each successful transition, run
+`python "$FLIP" start` in a background shell and check the storage modes in the
+startup log. To return to Atlas after rollback, try `reads` without reseeding;
+if source-only writes caused a difference, stop and investigate before reseeding.
+
+Open [Odoo on port 8080](http://127.0.0.1:8080/web/login) as `demo_next`.
+The provisioned password is in `~/.config/odoo-booth-next/demo_next.password`
+(mode 0600). Under **Inventory → Operations → Transfers → Deliveries**, open a Ready
+transfer and validate it. Under **Sales → Products → Pricelists**, open
+**Booth Volume Pricing** to edit a rule for the Office Chair and try it on a
+quotation. Keep the password and the generated mode file out of Git.
+
+With the relevant slice in `reads` or `writes`, run
+`python .migration/booth_next_rpc.py inventory` to validate one Ready delivery
+without sending SMS, or `python .migration/booth_next_rpc.py pricelists` to
+raise a rule's fixed price by one and check that a new quotation uses it.
+Both commands verify the updated Atlas document. After rollback, add
+`--source` for a read-only RPC check through Odoo without accessing Atlas.
+
 ## Security
 
 If you believe you have found a security issue, check our [Responsible Disclosure page](https://www.odoo.com/security-report)
