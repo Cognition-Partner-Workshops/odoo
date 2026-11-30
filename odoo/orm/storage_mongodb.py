@@ -241,7 +241,7 @@ def _client(uri: str):
 
 
 def get_database():
-    database = _allowed_database()
+    database = allowed_database()
     name = os.environ.get('ODOO_MONGODB_DATABASE', database)
     if name != database:
         raise StorageError(f"MongoDB database {name!r} is not allowed, only {database!r} is")
@@ -249,7 +249,7 @@ def get_database():
 
 
 @functools.cache
-def _allowed_database() -> str:
+def allowed_database() -> str:
     with open(_MIGRATION_DIR / 'allowed_targets.json', 'rb') as f:
         databases = json.load(f)['databases']
     if not isinstance(databases, list) or len(databases) != 1 or not isinstance(databases[0], str) or not databases[0]:
