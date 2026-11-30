@@ -1,0 +1,45 @@
+{
+ "unit": "purchaseOrder",
+ "source_db": "odoo_booth_po",
+ "target_db": "odoo_booth_po",
+ "prefix": "",
+ "mapping_version": "map-draft-5",
+ "source_concurrency": 1,
+ "collections": {
+  "purchaseOrder": {
+   "root_table": "purchase_order",
+   "documents": 21,
+   "elements": {
+    "stockPickingRel": 8
+   },
+   "indexes": [
+    "_id_",
+    "_id_1_state_1",
+    "companyId_1",
+    "createUid_1",
+    "currencyId_1",
+    "dateApprove_1",
+    "dateOrder_1",
+    "datePlanned_1",
+    "datePromised_1",
+    "destAddressId_1",
+    "fiscalPositionId_1",
+    "incotermId_1",
+    "name_1",
+    "partnerId_1_state_1_companyId_1_dateApprove_1",
+    "paymentTermId_1",
+    "pickingTypeId_1",
+    "priority_1__id_1",
+    "state_1_dateApprove_1__id_1",
+    "state_1_dateOrder_1",
+    "state_1_partnerId_1_dateOrder_1",
+    "state_1_priority_1__id_1_dateApprove_1",
+    "state_1_priority_1__id_1_datePromised_1",
+    "state_1_receiptReminderEmail_1_priority_1__id_1_partnerId_1",
+    "stockPickingRel.stockPickingId_1",
+    "userId_1",
+    "writeUid_1"
+   ]
+  }
+ }
+}
