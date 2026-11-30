@@ -179,7 +179,13 @@ class TestStorageMongodb(TransactionCase):
             patch.object(storage_mongodb, '_layout', return_value=layout),
             patch.object(storage_mongodb, '_spec_children', return_value={}),
             patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=[]) as existing_tables,
         ):
+            with self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {field.relation}'):
+                storage_slice.fence(env, 'sales', seed=True)
+            env.cr.execute.assert_not_called()
+            root.delete_many.assert_not_called()
+            existing_tables.return_value = [field.relation]
             storage_slice.fence(env, 'sales', seed=True)
         self.assertEqual(junction.mock_calls, [])
         self.assertNotIn(field.relation, ' '.join(str(call.args[0]) for call in env.cr.execute.call_args_list))
