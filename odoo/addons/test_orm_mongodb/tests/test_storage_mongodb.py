@@ -162,6 +162,7 @@ class TestStorageMongodb(TransactionCase):
         env = MagicMock()
         env.registry.models = models
         env.registry.storage_slices = {'sale.order.line': ('sales', 'source')}
+        env.registry.ready = False
         env.registry.__getitem__.side_effect = models.__getitem__
         env.__getitem__.side_effect = models.__getitem__
         env.cr.dbname = self.env.cr.dbname
@@ -181,12 +182,17 @@ class TestStorageMongodb(TransactionCase):
             patch.object(storage_mongodb, 'get_database', return_value=target),
             patch.object(sql, 'existing_tables', return_value=[]) as existing_tables,
         ):
+            line._shadow_relations = ('route_ids',)
             with self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {field.relation}'):
                 storage_slice.fence(env, 'sales', seed=True)
             env.cr.execute.assert_not_called()
             root.delete_many.assert_not_called()
             existing_tables.return_value = [field.relation]
             storage_slice.fence(env, 'sales', seed=True)
+            line._shadow_relations = ()
+            existing_tables.return_value = []
+            env.cr.fetchall.side_effect = [[], [(42, 8)]]
+            storage_slice.fence(env, 'sales')
         self.assertEqual(junction.mock_calls, [])
         self.assertNotIn(field.relation, ' '.join(str(call.args[0]) for call in env.cr.execute.call_args_list))
 
@@ -194,16 +200,22 @@ class TestStorageMongodb(TransactionCase):
         relation = 'stock_reference_purchase_rel'
         purchase = SimpleNamespace(
             _table='purchase_order',
+            _storage_slice_mode='source',
+            _shadow_relations=(),
             _fields={'reference_ids': SimpleNamespace(
                 store=True, type='many2many', relation=relation,
                 model_name='purchase.order', comodel_name='stock.reference',
             )},
         )
-        stock = SimpleNamespace(_table='stock_reference', _storage='mongodb')
+        stock = SimpleNamespace(
+            _table='stock_reference', _storage='mongodb', _storage_slice_mode=None,
+            _fields={}, _shadow_relations=(),
+        )
         models = {'purchase.order': purchase, 'stock.reference': stock}
         env = MagicMock()
         env.registry.models = models
         env.registry.storage_slices = {'purchase.order': ('purchase', 'source')}
+        env.registry.__getitem__.side_effect = models.__getitem__
         env.__getitem__.side_effect = models.__getitem__
         env.cr.dbname = self.env.cr.dbname
         env.cr.fetchall.return_value = []
@@ -216,11 +228,15 @@ class TestStorageMongodb(TransactionCase):
             patch.object(storage_mongodb, '_layout', return_value=layout),
             patch.object(storage_mongodb, 'get_database', return_value=target),
             patch.object(sql, 'existing_tables', return_value=[]),
-            self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {relation}'),
         ):
-            storage_slice.fence(env, 'purchase', seed=True)
-        env.cr.execute.assert_not_called()
-        collection.delete_many.assert_not_called()
+            storage_slice.fence(env, 'purchase')
+            env.cr.execute.reset_mock()
+            purchase._shadow_relations = ('reference_ids',)
+            env.registry.__dict__.pop('_mongodb_mirrored_relations', None)
+            with self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {relation}'):
+                storage_slice.fence(env, 'purchase', seed=True)
+            env.cr.execute.assert_not_called()
+            collection.delete_many.assert_not_called()
 
     def test_fence_rejects_split_embedded_models_before_seeding(self):
         models = {

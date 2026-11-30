@@ -54,6 +54,13 @@ def load_slices(db_name):
     return models
 
 
+def external_mongo_relation(registry, field):
+    """A MongoDB relation already maintained outside the field owner's slice."""
+    owner = registry.storage_slices.get(field.model_name, (None, None))[0]
+    comodel_slice = registry.storage_slices.get(field.comodel_name, (None, None))[0]
+    return owner != comodel_slice and registry[field.comodel_name]._storage == 'mongodb'
+
+
 def _junction_stays_in_mongodb(env, field, members):
     from . import storage_mongodb as mongo  # noqa: PLC0415
 
@@ -82,23 +89,26 @@ def fence(env, name, *, seed=False):
             raise ValueError(f'Storage slice {name!r} must include {root!r} and its embedded table {child!r} together')
     layouts = {table: mongo._layout(model) for table, model in models.items()}
     relations = mongo._spec_relations()
-    mapped_relations = {
-        field.relation: field for model in models.values() for field in model._fields.values()
-        if field.store and field.type == 'many2many' and field.relation in relations
-    }
     root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
-    skipped_relations = set()
-    for table, field in mapped_relations.items():
-        spec, embed = relations[table]
-        if (spec['collection'] not in root_collections if embed is not None
-                else _junction_stays_in_mongodb(env, field, members)):
-            skipped_relations.add(table)
-    if skipped_relations and (missing := skipped_relations.difference(sql.existing_tables(env.cr, skipped_relations))):
+    relation_tables = set()
+    required_shadow_tables = set()
+    for model in models.values():
+        for field in model._fields.values():
+            if not (field.store and field.type == 'many2many' and field.relation in relations):
+                continue
+            spec, embed = relations[field.relation]
+            external = external_mongo_relation(env.registry, field)
+            skip = (spec['collection'] not in root_collections if embed is not None
+                    else _junction_stays_in_mongodb(env, field, members))
+            if not skip and (not external or sql.table_exists(env.cr, field.relation)):
+                relation_tables.add(field.relation)
+            elif not external or field.relation in mongo._mirrored_relations(env.registry):
+                required_shadow_tables.add(field.relation)
+    if required_shadow_tables and (missing := required_shadow_tables.difference(sql.existing_tables(env.cr, required_shadow_tables))):
         raise ValueError(
             f'Storage slice {name!r} is missing PostgreSQL relation tables: {", ".join(sorted(missing))}. '
             'Prepare the PostgreSQL shadow schema before switching modes.'
         )
-    relation_tables = mapped_relations.keys() - skipped_relations
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 

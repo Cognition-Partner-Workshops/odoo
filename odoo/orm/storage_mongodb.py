@@ -107,6 +107,7 @@ def _add_undo(cr, func: typing.Callable[[], typing.Any]) -> None:
 _MIGRATION_DIR = Path(__file__).resolve().parents[2] / '.migration'
 SPEC_PATH = _MIGRATION_DIR / 'mapping_spec.json'
 SPEC_SHA256 = 'c0b93dad9526fc8f02df6b8199436d76da9f938a05ccadc98ab3adb7a35202a7'
+BOOTH_SALES_FIELDS_SHA256 = '1a8fe66d118893b0929821558525ba0feb8f8fd79674ed17d6da0543c06a0c49'
 DEFAULT_URI = 'mongodb://localhost:27017'
 
 TRANSLATED_PREFIX = '__lang_'
@@ -270,6 +271,15 @@ def get_collection(model: BaseModel):
     return get_database().get_collection(prefix + _layout(model)['collection'])
 
 
+@functools.cache
+def _booth_sales_fields():
+    path = _MIGRATION_DIR / 'booth_sales_fields.json'
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != BOOTH_SALES_FIELDS_SHA256:
+        raise StorageError(f'{path} does not match the booth Sales field mapping digest')
+    return json.loads(raw)
+
+
 def _layout(model: BaseModel) -> dict:
     """ Return the spec entry of the model's table, with ``paths``
     (field name -> document path) and ``types`` (field name -> BSON type). """
@@ -285,6 +295,9 @@ def _layout(model: BaseModel) -> dict:
             columns = {f['source']: f for f in embed['child_fields'] + embed['parent_key_fields']}
         else:
             columns = {f['source']: f for f in spec['fields']}
+        if model._storage_slice_mode and model._name in ('sale.order', 'sale.order.line'):
+            for field in _booth_sales_fields()[model._table]:
+                columns.setdefault(field['source'], field)
         paths, types = {'id': '_id'}, {'id': 'int'}
         for field in model._fields.values():
             if not (field.store and field.column_type) or field.name == 'id':
@@ -512,11 +525,13 @@ def _mirrored_relations(registry) -> set[str]:
     SQL reads them, so their links are also kept in PostgreSQL. """
     mirrored = registry.__dict__.get('_mongodb_mirrored_relations')
     if mirrored is None:
+        from .storage_slice import external_mongo_relation  # noqa: PLC0415
         mirrored = set()
         for model_cls in registry.models.values():
             if model_cls._storage_slice_mode in ('reads', 'writes'):
                 mirrored.update(field.relation for field in model_cls._fields.values()
-                                if field.type == 'many2many' and field.store)
+                                if field.type == 'many2many' and field.store
+                                and not external_mongo_relation(registry, field))
             for fname in model_cls._shadow_relations:
                 field = model_cls._fields.get(fname)
                 if field is None or field.type != 'many2many' or not field.store:

@@ -833,7 +833,7 @@ class SaleOrder(models.Model):
                 ]
                 if len(value) == 1:
                     return falsy_domain
-            self.env.cr.execute(
+            so_ids, = self.env.execute_query(
                 SQL(
                     """
                     SELECT array_agg(so.id)
@@ -847,10 +847,15 @@ class SaleOrder(models.Model):
                         am.id = ANY(%s)
                     """,
                     list(value),
+                    to_flush=(
+                        self.env["sale.order.line"]._fields["order_id"],
+                        self.env["sale.order.line"]._fields["invoice_lines"],
+                        self.env["account.move.line"]._fields["move_id"],
+                        self.env["account.move"]._fields["move_type"],
+                    ),
                 )
-            )
-            so_ids = self.env.cr.fetchone()[0] or []
-            return [("id", "in", so_ids)] + falsy_domain
+            )[0]
+            return [("id", "in", so_ids or [])] + falsy_domain
         return [
             (
                 "order_line.invoice_lines",
@@ -1054,6 +1059,7 @@ class SaleOrder(models.Model):
             "partner_id",
             "client_order_ref",
             "origin",
+            "name",
             "state",
         ])
 
