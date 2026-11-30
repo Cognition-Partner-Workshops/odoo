@@ -8,7 +8,7 @@ from collections import defaultdict
 from decimal import localcontext
 from pathlib import Path
 
-from odoo.tools import SQL
+from odoo.tools import SQL, sql
 
 _logger = logging.getLogger(__name__)
 
@@ -72,15 +72,21 @@ def fence(env, name, *, seed=False):
             raise ValueError(f'Storage slice {name!r} must include {root!r} and its embedded table {child!r} together')
     layouts = {table: mongo._layout(model) for table, model in models.items()}
     relations = mongo._spec_relations()
-    relation_tables = {
+    mapped_relations = {
         field.relation for model in models.values() for field in model._fields.values()
         if field.store and field.type == 'many2many' and field.relation in relations
     }
     root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
-    relation_tables = {
-        table for table in relation_tables
-        if relations[table][1] is None or relations[table][0]['collection'] in root_collections
+    external_embeds = {
+        table for table in mapped_relations
+        if relations[table][1] is not None and relations[table][0]['collection'] not in root_collections
     }
+    if external_embeds and (missing := external_embeds.difference(sql.existing_tables(env.cr, external_embeds))):
+        raise ValueError(
+            f'Storage slice {name!r} is missing PostgreSQL relation tables: {", ".join(sorted(missing))}. '
+            'Prepare the PostgreSQL shadow schema before switching modes.'
+        )
+    relation_tables = mapped_relations - external_embeds
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 
