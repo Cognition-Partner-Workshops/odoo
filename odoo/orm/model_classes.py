@@ -288,6 +288,7 @@ def _init_model_class_attributes(model_cls: type[BaseModel]):
     inherits = {}
     depends = {}
     model_cls._storage = None
+    model_cls._storage_slice_mode = None
     model_cls._shadow_columns = ()
     model_cls._shadow_relations = ()
 
@@ -312,6 +313,11 @@ def _init_model_class_attributes(model_cls: type[BaseModel]):
 
         for mname, fnames in base._depends.items():
             depends.setdefault(mname, []).extend(fnames)
+
+    if model_cls._name in model_cls.pool.storage_slices:
+        _name, mode = model_cls.pool.storage_slices[model_cls._name]
+        model_cls._storage_slice_mode = mode
+        model_cls._storage = None if mode == 'source' else 'mongodb'
 
     # avoid assigning an empty dict to save memory
     if inherits:
@@ -573,6 +579,12 @@ def _setup_fields(model_cls: type[BaseModel], env: Environment):
 
     for name in bad_fields:
         pop_field(model_cls, name)
+
+    if model_cls._storage_slice_mode in ('reads', 'writes'):
+        model_cls._shadow_columns = tuple(
+            field.name for field in model_cls._fields.values()
+            if field.store and field.column_type and field.name != 'id'
+        )
 
 
 def _add_manual_models(env: Environment):
