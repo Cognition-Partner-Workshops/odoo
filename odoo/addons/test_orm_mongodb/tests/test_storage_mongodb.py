@@ -134,7 +134,7 @@ class TestStorageMongodb(TransactionCase):
             patch.object(storage_mongodb, 'get_database', return_value=target),
         ):
             storage_slice.fence(env, 'purchase')
-            queries = [call.args[0].code for call in env.cr.execute.call_args_list]
+            queries = [str(call.args[0]) for call in env.cr.execute.call_args_list]
             self.assertNotIn('account_move_purchase_order_rel', ' '.join(queries))
             self.assertIn('purchase_order_stock_picking_rel', queries[0])
             self.assertIn('purchase_order_stock_picking_rel', queries[-1])
