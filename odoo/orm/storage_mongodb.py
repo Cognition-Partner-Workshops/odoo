@@ -510,6 +510,9 @@ def _mirrored_relations(registry) -> set[str]:
     if mirrored is None:
         mirrored = set()
         for model_cls in registry.models.values():
+            if model_cls._storage_slice_mode in ('reads', 'writes'):
+                mirrored.update(field.relation for field in model_cls._fields.values()
+                                if field.type == 'many2many' and field.store)
             for fname in model_cls._shadow_relations:
                 field = model_cls._fields.get(fname)
                 if field is None or field.type != 'many2many' or not field.store:
