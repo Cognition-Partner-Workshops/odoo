@@ -11,8 +11,7 @@ rollback in PostgreSQL also undoes the matching MongoDB writes.
 
 Environment:
     ODOO_MONGODB_URI                connection string (default: local server)
-    ODOO_MONGODB_DATABASE           must be the one database in .migration/allowed_targets.json;
-                                    anything else fails closed
+    ODOO_MONGODB_DATABASE           database in .migration/allowed_targets.json (default: first entry)
     ODOO_MONGODB_PG_DATABASE        the one PostgreSQL database that owns the spec's
                                     collection names; any other PostgreSQL database
                                     (tests, clones) gets ``<dbname>__``-prefixed ones
@@ -241,20 +240,25 @@ def _client(uri: str):
 
 
 def get_database():
-    database = allowed_database()
-    name = os.environ.get('ODOO_MONGODB_DATABASE', database)
-    if name != database:
-        raise StorageError(f"MongoDB database {name!r} is not allowed, only {database!r} is")
-    return _client(os.environ.get('ODOO_MONGODB_URI', DEFAULT_URI)).get_database(database)
+    name = database_name()
+    return _client(os.environ.get('ODOO_MONGODB_URI', DEFAULT_URI)).get_database(name)
+
+
+def database_name() -> str:
+    databases = allowed_database()
+    name = os.environ.get('ODOO_MONGODB_DATABASE', databases[0])
+    if name not in databases:
+        raise StorageError(f"MongoDB database {name!r} is not allowed")
+    return name
 
 
 @functools.cache
-def allowed_database() -> str:
+def allowed_database() -> list[str]:
     with open(_MIGRATION_DIR / 'allowed_targets.json', 'rb') as f:
         databases = json.load(f)['databases']
-    if not isinstance(databases, list) or len(databases) != 1 or not isinstance(databases[0], str) or not databases[0]:
-        raise StorageError("allowed_targets.json must name exactly one database")
-    return databases[0]
+    if not isinstance(databases, list) or not databases or any(not isinstance(name, str) or not name for name in databases):
+        raise StorageError("allowed_targets.json must name a non-empty list of databases")
+    return databases
 
 
 def collection_prefix(dbname: str) -> str:

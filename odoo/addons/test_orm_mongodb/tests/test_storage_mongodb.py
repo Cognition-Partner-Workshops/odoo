@@ -50,6 +50,13 @@ class TestStorageMongodb(TransactionCase):
             with self.assertRaisesRegex(storage_mongodb.StorageError, 'is not allowed'):
                 storage_mongodb.get_database()
 
+    def test_database_selection_preserves_the_first_allowlisted_default(self):
+        with patch.dict(os.environ):
+            os.environ.pop('ODOO_MONGODB_DATABASE', None)
+            self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth')
+            os.environ['ODOO_MONGODB_DATABASE'] = 'odoo_booth_po'
+            self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth_po')
+
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({
             'company_id': self.company.id,

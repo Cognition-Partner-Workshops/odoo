@@ -1,8 +1,8 @@
 {
-  "databases": ["odoo_booth_po"],
+  "databases": ["odoo_booth", "odoo_booth_po"],
   "mode": "block",
   "target_uri_secret": "MONGODB_ATLAS_URI",
   "legacy_dsn_secrets": ["ODOO_PG_RO_DSN"],
   "guard_mode": "warn",
-  "catalogs": ["odoo_booth_po"]
+  "catalogs": ["odoo_booth", "odoo_booth_po"]
 }
