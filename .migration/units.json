@@ -94,7 +94,7 @@
       "accountLockException"
      ],
      "write_targets": [
-      "odoo_unt13.accountLockException"
+      "odoo_booth.accountLockException"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -144,11 +144,11 @@
       "productRemoval"
      ],
      "write_targets": [
-      "odoo_unt13.accountJournalGroup",
-      "odoo_unt13.productBaseUnit",
-      "odoo_unt13.productDocument",
-      "odoo_unt13.productRemoval",
-      "odoo_unt13.stockScrapReasonTag"
+      "odoo_booth.accountJournalGroup",
+      "odoo_booth.productBaseUnit",
+      "odoo_booth.productDocument",
+      "odoo_booth.productRemoval",
+      "odoo_booth.stockScrapReasonTag"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -166,11 +166,11 @@
       "productPricelist"
      ],
      "write_targets": [
-      "odoo_unt13.accountCashRounding",
-      "odoo_unt13.productPricelist",
-      "odoo_unt13.returnReason",
-      "odoo_unt13.stockPackageType",
-      "odoo_unt13.stockStorageCategory"
+      "odoo_booth.accountCashRounding",
+      "odoo_booth.productPricelist",
+      "odoo_booth.returnReason",
+      "odoo_booth.stockPackageType",
+      "odoo_booth.stockStorageCategory"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -188,11 +188,11 @@
       "accountPaymentTerm"
      ],
      "write_targets": [
-      "odoo_unt13.accountIncoterms",
-      "odoo_unt13.accountPaymentTerm",
-      "odoo_unt13.accountReport",
-      "odoo_unt13.accountTaxGroup",
-      "odoo_unt13.productCategory"
+      "odoo_booth.accountIncoterms",
+      "odoo_booth.accountPaymentTerm",
+      "odoo_booth.accountReport",
+      "odoo_booth.accountTaxGroup",
+      "odoo_booth.productCategory"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -213,11 +213,11 @@
       "accountAccount"
      ],
      "write_targets": [
-      "odoo_unt13.accountAccount",
-      "odoo_unt13.accountAccountTag",
-      "odoo_unt13.accountFullReconcile",
-      "odoo_unt13.productTemplateUomUomRel",
-      "odoo_unt13.uomUom"
+      "odoo_booth.accountAccount",
+      "odoo_booth.accountAccountTag",
+      "odoo_booth.accountFullReconcile",
+      "odoo_booth.productTemplateUomUomRel",
+      "odoo_booth.uomUom"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -237,10 +237,10 @@
       "productAttributeValueProductTemplateAttributeLineRel"
      ],
      "write_targets": [
-      "odoo_unt13.productAttribute",
-      "odoo_unt13.productAttributeValueProductTemplateAttributeLineRel",
-      "odoo_unt13.productTag",
-      "odoo_unt13.stockReference"
+      "odoo_booth.productAttribute",
+      "odoo_booth.productAttributeValueProductTemplateAttributeLineRel",
+      "odoo_booth.productTag",
+      "odoo_booth.stockReference"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -276,11 +276,11 @@
       "accountFiscalPosition"
      ],
      "write_targets": [
-      "odoo_unt13.accountFiscalPosition",
-      "odoo_unt13.accountJournal",
-      "odoo_unt13.accountReconcileModel",
-      "odoo_unt13.accountReconcileModelLineAccountTaxRel",
-      "odoo_unt13.accountReportLine"
+      "odoo_booth.accountFiscalPosition",
+      "odoo_booth.accountJournal",
+      "odoo_booth.accountReconcileModel",
+      "odoo_booth.accountReconcileModelLineAccountTaxRel",
+      "odoo_booth.accountReportLine"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -298,14 +298,14 @@
       "accountTax"
      ],
      "write_targets": [
-      "odoo_unt13.accountTax",
-      "odoo_unt13.productOptionalRel",
-      "odoo_unt13.productTemplate",
-      "odoo_unt13.saleOrderLineStockRouteRel",
-      "odoo_unt13.stockLocation",
-      "odoo_unt13.stockPickingType",
-      "odoo_unt13.stockRoute",
-      "odoo_unt13.stockWarehouse"
+      "odoo_booth.accountTax",
+      "odoo_booth.productOptionalRel",
+      "odoo_booth.productTemplate",
+      "odoo_booth.saleOrderLineStockRouteRel",
+      "odoo_booth.stockLocation",
+      "odoo_booth.stockPickingType",
+      "odoo_booth.stockRoute",
+      "odoo_booth.stockWarehouse"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -343,11 +343,11 @@
       "accountPaymentMethod"
      ],
      "write_targets": [
-      "odoo_unt13.accountBankStatement",
-      "odoo_unt13.accountPaymentMethod",
-      "odoo_unt13.accountReportExpression",
-      "odoo_unt13.stockPackage",
-      "odoo_unt13.stockPickingBatch"
+      "odoo_booth.accountBankStatement",
+      "odoo_booth.accountPaymentMethod",
+      "odoo_booth.accountReportExpression",
+      "odoo_booth.stockPackage",
+      "odoo_booth.stockPickingBatch"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -379,11 +379,11 @@
       "templateAttributeValueStockMoveRel"
      ],
      "write_targets": [
-      "odoo_unt13.productTemplateAttributeExcludedValueIdsRel",
-      "odoo_unt13.productTemplateAttributeLine",
-      "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel",
-      "odoo_unt13.productTemplateAttributeValueSaleOrderLineRel",
-      "odoo_unt13.templateAttributeValueStockMoveRel"
+      "odoo_booth.productTemplateAttributeExcludedValueIdsRel",
+      "odoo_booth.productTemplateAttributeLine",
+      "odoo_booth.productTemplateAttributeValueSaleOrderLineRel",
+      "odoo_booth.templateAttributeValueStockMoveRel",
+      "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -397,8 +397,8 @@
       "productProduct"
      ],
      "write_targets": [
-      "odoo_unt13.productProduct",
-      "odoo_unt13.productSupplierinfo"
+      "odoo_booth.productProduct",
+      "odoo_booth.productSupplierinfo"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -430,11 +430,11 @@
       "productPricelistItem"
      ],
      "write_targets": [
-      "odoo_unt13.productCombo",
-      "odoo_unt13.productPricelistItem",
-      "odoo_unt13.stockPackageHistory",
-      "odoo_unt13.stockPutawayRule",
-      "odoo_unt13.stockStorageCategoryCapacity"
+      "odoo_booth.productCombo",
+      "odoo_booth.productPricelistItem",
+      "odoo_booth.stockPackageHistory",
+      "odoo_booth.stockPutawayRule",
+      "odoo_booth.stockStorageCategoryCapacity"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -448,7 +448,7 @@
       "stockLot"
      ],
      "write_targets": [
-      "odoo_unt13.stockLot"
+      "odoo_booth.stockLot"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -477,10 +477,10 @@
       "saleOrderLineInvoiceRel"
      ],
      "write_targets": [
-      "odoo_unt13.saleOrder",
-      "odoo_unt13.saleOrderLineAccrualMoveRel",
-      "odoo_unt13.saleOrderLineInvoiceRel",
-      "odoo_unt13.stockQuant"
+      "odoo_booth.saleOrder",
+      "odoo_booth.saleOrderLineAccrualMoveRel",
+      "odoo_booth.saleOrderLineInvoiceRel",
+      "odoo_booth.stockQuant"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -507,9 +507,9 @@
       "stockPicking"
      ],
      "write_targets": [
-      "odoo_unt13.productAttributeCustomValue",
-      "odoo_booth_po.purchaseOrderLine",
-      "odoo_unt13.stockPicking"
+      "odoo_booth.productAttributeCustomValue",
+      "odoo_booth.stockPicking",
+      "odoo_booth_po.purchaseOrderLine"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -532,10 +532,10 @@
       "accountMoveLine"
      ],
      "write_targets": [
-      "odoo_unt13.accountMove",
-      "odoo_unt13.accountMoveLine",
-      "odoo_unt13.accountPartialReconcile",
-      "odoo_unt13.accountPayment"
+      "odoo_booth.accountMove",
+      "odoo_booth.accountMoveLine",
+      "odoo_booth.accountPartialReconcile",
+      "odoo_booth.accountPayment"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -561,7 +561,7 @@
       "stockMove"
      ],
      "write_targets": [
-      "odoo_unt13.stockMove"
+      "odoo_booth.stockMove"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -586,8 +586,8 @@
       "stockMoveLine"
      ],
      "write_targets": [
-      "odoo_unt13.productValue",
-      "odoo_unt13.stockMoveLine"
+      "odoo_booth.productValue",
+      "odoo_booth.stockMoveLine"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -617,7 +617,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountLockException"
+    "odoo_booth.accountLockException"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -652,7 +652,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountJournalGroup"
+    "odoo_booth.accountJournalGroup"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -687,7 +687,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productBaseUnit"
+    "odoo_booth.productBaseUnit"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -722,7 +722,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productDocument"
+    "odoo_booth.productDocument"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -767,7 +767,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockScrapReasonTag"
+    "odoo_booth.stockScrapReasonTag"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -802,7 +802,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productRemoval"
+    "odoo_booth.productRemoval"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -837,7 +837,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.returnReason"
+    "odoo_booth.returnReason"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -872,7 +872,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockStorageCategory"
+    "odoo_booth.stockStorageCategory"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -914,7 +914,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountCashRounding"
+    "odoo_booth.accountCashRounding"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -977,7 +977,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPackageType"
+    "odoo_booth.stockPackageType"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1050,7 +1050,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productPricelist"
+    "odoo_booth.productPricelist"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1085,7 +1085,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountIncoterms"
+    "odoo_booth.accountIncoterms"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1125,7 +1125,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountReport"
+    "odoo_booth.accountReport"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1163,7 +1163,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productCategory"
+    "odoo_booth.productCategory"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1277,7 +1277,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountTaxGroup"
+    "odoo_booth.accountTaxGroup"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1322,7 +1322,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountPaymentTerm"
+    "odoo_booth.accountPaymentTerm"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1357,7 +1357,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.uomUom"
+    "odoo_booth.uomUom"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1515,7 +1515,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplateUomUomRel"
+    "odoo_booth.productTemplateUomUomRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1585,7 +1585,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountFullReconcile"
+    "odoo_booth.accountFullReconcile"
    ],
    "depends_on": [],
    "forward_refs": [],
@@ -1647,7 +1647,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountAccountTag"
+    "odoo_booth.accountAccountTag"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1730,7 +1730,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountAccount"
+    "odoo_booth.accountAccount"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1923,7 +1923,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTag"
+    "odoo_booth.productTag"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -1986,7 +1986,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockReference"
+    "odoo_booth.stockReference"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -2067,7 +2067,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productAttribute"
+    "odoo_booth.productAttribute"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -2146,7 +2146,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productAttributeValueProductTemplateAttributeLineRel"
+    "odoo_booth.productAttributeValueProductTemplateAttributeLineRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -2222,7 +2222,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountReportLine"
+    "odoo_booth.accountReportLine"
    ],
    "depends_on": [
     {
@@ -2275,7 +2275,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountReconcileModel"
+    "odoo_booth.accountReconcileModel"
    ],
    "depends_on": [
     {
@@ -2370,7 +2370,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountReconcileModelLineAccountTaxRel"
+    "odoo_booth.accountReconcileModelLineAccountTaxRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -2449,7 +2449,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountJournal"
+    "odoo_booth.accountJournal"
    ],
    "depends_on": [
     {
@@ -2604,7 +2604,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountFiscalPosition"
+    "odoo_booth.accountFiscalPosition"
    ],
    "depends_on": [
     {
@@ -2750,10 +2750,10 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockLocation",
-    "odoo_unt13.stockPickingType",
-    "odoo_unt13.stockRoute",
-    "odoo_unt13.stockWarehouse"
+    "odoo_booth.stockLocation",
+    "odoo_booth.stockPickingType",
+    "odoo_booth.stockRoute",
+    "odoo_booth.stockWarehouse"
    ],
    "depends_on": [
     {
@@ -2957,7 +2957,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.saleOrderLineStockRouteRel"
+    "odoo_booth.saleOrderLineStockRouteRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -3027,7 +3027,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplate"
+    "odoo_booth.productTemplate"
    ],
    "depends_on": [
     {
@@ -3245,7 +3245,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productOptionalRel"
+    "odoo_booth.productOptionalRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -3329,7 +3329,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountTax"
+    "odoo_booth.accountTax"
    ],
    "depends_on": [
     {
@@ -3476,7 +3476,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPickingBatch"
+    "odoo_booth.stockPickingBatch"
    ],
    "depends_on": [
     {
@@ -3541,7 +3541,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPackage"
+    "odoo_booth.stockPackage"
    ],
    "depends_on": [
     {
@@ -3627,7 +3627,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountBankStatement"
+    "odoo_booth.accountBankStatement"
    ],
    "depends_on": [
     {
@@ -3688,7 +3688,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountReportExpression"
+    "odoo_booth.accountReportExpression"
    ],
    "depends_on": [
     {
@@ -3739,7 +3739,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountPaymentMethod"
+    "odoo_booth.accountPaymentMethod"
    ],
    "depends_on": [
     {
@@ -3956,7 +3956,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplateAttributeLine"
+    "odoo_booth.productTemplateAttributeLine"
    ],
    "depends_on": [
     {
@@ -4037,7 +4037,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplateAttributeExcludedValueIdsRel"
+    "odoo_booth.productTemplateAttributeExcludedValueIdsRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -4106,7 +4106,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productTemplateAttributeValueSaleOrderLineRel"
+    "odoo_booth.productTemplateAttributeValueSaleOrderLineRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -4246,7 +4246,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.templateAttributeValueStockMoveRel"
+    "odoo_booth.templateAttributeValueStockMoveRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -4335,8 +4335,8 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productProduct",
-    "odoo_unt13.productSupplierinfo"
+    "odoo_booth.productProduct",
+    "odoo_booth.productSupplierinfo"
    ],
    "depends_on": [
     {
@@ -4653,7 +4653,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPutawayRule"
+    "odoo_booth.stockPutawayRule"
    ],
    "depends_on": [
     {
@@ -4733,7 +4733,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPackageHistory"
+    "odoo_booth.stockPackageHistory"
    ],
    "depends_on": [
     {
@@ -4811,7 +4811,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockStorageCategoryCapacity"
+    "odoo_booth.stockStorageCategoryCapacity"
    ],
    "depends_on": [
     {
@@ -4888,7 +4888,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productCombo"
+    "odoo_booth.productCombo"
    ],
    "depends_on": [
     {
@@ -4943,7 +4943,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productPricelistItem"
+    "odoo_booth.productPricelistItem"
    ],
    "depends_on": [
     {
@@ -5027,7 +5027,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockLot"
+    "odoo_booth.stockLot"
    ],
    "depends_on": [
     {
@@ -5110,7 +5110,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockQuant"
+    "odoo_booth.stockQuant"
    ],
    "depends_on": [
     {
@@ -5277,7 +5277,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.saleOrder"
+    "odoo_booth.saleOrder"
    ],
    "depends_on": [
     {
@@ -5514,7 +5514,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.saleOrderLineAccrualMoveRel"
+    "odoo_booth.saleOrderLineAccrualMoveRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -5584,7 +5584,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.saleOrderLineInvoiceRel"
+    "odoo_booth.saleOrderLineInvoiceRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -5668,7 +5668,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productAttributeCustomValue"
+    "odoo_booth.productAttributeCustomValue"
    ],
    "depends_on": [
     {
@@ -5953,7 +5953,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockPicking"
+    "odoo_booth.stockPicking"
    ],
    "depends_on": [
     {
@@ -6159,10 +6159,10 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.accountMove",
-    "odoo_unt13.accountMoveLine",
-    "odoo_unt13.accountPartialReconcile",
-    "odoo_unt13.accountPayment"
+    "odoo_booth.accountMove",
+    "odoo_booth.accountMoveLine",
+    "odoo_booth.accountPartialReconcile",
+    "odoo_booth.accountPayment"
    ],
    "depends_on": [
     {
@@ -7492,7 +7492,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockMove"
+    "odoo_booth.stockMove"
    ],
    "depends_on": [
     {
@@ -7771,7 +7771,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.productValue"
+    "odoo_booth.productValue"
    ],
    "depends_on": [
     {
@@ -7864,7 +7864,7 @@
     }
    ],
    "write_targets": [
-    "odoo_unt13.stockMoveLine"
+    "odoo_booth.stockMoveLine"
    ],
    "depends_on": [
     {
