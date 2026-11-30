@@ -47,6 +47,12 @@ SHARED_LOADER = '.migration/load/load_unit.py'
 BATCH_MAX_UNITS = 5
 NOTES_HEADING = '## s3.5 units and waves'
 
+
+def write_target(collection):
+    database = 'odoo_unt13' if collection == 'purchaseOrder' else TARGET_DB
+    return f'{database}.{collection}'
+
+
 # (table, column) -> where installed code sets it; these never-filled references still order.
 WRITE_PATH_SETTERS = {
     ('account_move', 'tax_cash_basis_rec_id'): 'addons/account/models/account_partial_reconcile.py:555',
@@ -610,7 +616,7 @@ def derive():
             bid = f'w{w}-b{i + 1:02d}'
             nf = sorted({f['stat'] for u in chunk for f in forward[u] if f['kind'] == 'never_filled'})
             b = {'id': bid, 'units': chunk,
-                 'write_targets': sorted(f'{TARGET_DB}.{n}' for u in chunk for n in units[u]), **base_batch}
+                 'write_targets': sorted(write_target(n) for u in chunk for n in units[u]), **base_batch}
             if nf:
                 b['never_filled_refs'] = nf
             batches.append(b)
@@ -624,7 +630,7 @@ def derive():
             'collections': [{'collection': n, 'root_table': colls[n]['root_table'],
                              'embedded_tables': [e['child_table'] for e in colls[n]['embeds']],
                              'rows': {t: rows[t] for t in coll_tables[n]}} for n in units[u]],
-            'write_targets': sorted(f'{TARGET_DB}.{n}' for n in units[u]),
+            'write_targets': sorted(map(write_target, units[u])),
             'depends_on': [{'unit': d, 'via': sorted(v, key=lambda x: (x['collection'], x['table'], x['column']))}
                            for d, v in sorted(deps[u].items(), key=lambda kv: position[kv[0]])],
             'forward_refs': sorted(forward[u], key=lambda f: (f['kind'], f['stat'])),

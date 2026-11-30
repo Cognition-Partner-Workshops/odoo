@@ -361,7 +361,7 @@
       "purchaseOrder"
      ],
      "write_targets": [
-      "odoo_booth.purchaseOrder"
+      "odoo_unt13.purchaseOrder"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
      "recon_tolerances_version": "1",
@@ -3799,7 +3799,7 @@
     }
    ],
    "write_targets": [
-    "odoo_booth.purchaseOrder"
+    "odoo_unt13.purchaseOrder"
    ],
    "depends_on": [
     {
