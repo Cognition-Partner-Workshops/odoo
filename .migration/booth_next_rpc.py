@@ -1,5 +1,6 @@
 # ruff: noqa: T201
 import argparse
+import json
 import os
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +13,7 @@ DATABASE = "odoo_booth_next"
 URL = "http://127.0.0.1:8080"
 LOGIN = "demo_next"
 PASSWORD_FILE = Path.home() / ".config" / "odoo-booth-next" / "demo_next.password"
+MODE_FILE = Path(__file__).resolve().with_name("booth_next_switch_atlas.json")
 
 
 class Odoo:
@@ -111,6 +113,14 @@ def main():
     parser.add_argument("slice", choices=checks)
     parser.add_argument("--source", action="store_true", help="Read through Odoo only, without touching Atlas or demo records.")
     args = parser.parse_args()
+    try:
+        mode = json.loads(MODE_FILE.read_text())["slices"][args.slice]["mode"]
+    except (OSError, ValueError, KeyError, TypeError):
+        parser.error(f"Cannot read the mode for {args.slice} from {MODE_FILE}")
+    allowedModes = ("source",) if args.source else ("reads", "writes")
+    if mode not in allowedModes:
+        parser.error(f"{args.slice} is in {mode} mode; this check requires {' or '.join(allowedModes)}")
+
     with requests.Session() as session:
         odoo = Odoo(session)
         login = odoo.call("/web/session/authenticate", {
