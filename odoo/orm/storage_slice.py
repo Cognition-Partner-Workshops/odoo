@@ -91,22 +91,20 @@ def fence(env, name, *, seed=False):
     relations = mongo._spec_relations()
     root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
     relation_tables = set()
-    external_embeds = set()
+    required_shadow_tables = set()
     for model in models.values():
         for field in model._fields.values():
             if not (field.store and field.type == 'many2many' and field.relation in relations):
                 continue
             spec, embed = relations[field.relation]
             external = external_mongo_relation(env.registry, field)
-            if embed is not None and spec['collection'] not in root_collections:
-                if not external or field.relation in mongo._mirrored_relations(env.registry):
-                    external_embeds.add(field.relation)
-                continue
-            if embed is None and _junction_stays_in_mongodb(env, field, members):
-                continue
-            if not external or sql.table_exists(env.cr, field.relation):
+            skip = (spec['collection'] not in root_collections if embed is not None
+                    else _junction_stays_in_mongodb(env, field, members))
+            if not skip and (not external or sql.table_exists(env.cr, field.relation)):
                 relation_tables.add(field.relation)
-    if external_embeds and (missing := external_embeds.difference(sql.existing_tables(env.cr, external_embeds))):
+            elif not external or field.relation in mongo._mirrored_relations(env.registry):
+                required_shadow_tables.add(field.relation)
+    if required_shadow_tables and (missing := required_shadow_tables.difference(sql.existing_tables(env.cr, required_shadow_tables))):
         raise ValueError(
             f'Storage slice {name!r} is missing PostgreSQL relation tables: {", ".join(sorted(missing))}. '
             'Prepare the PostgreSQL shadow schema before switching modes.'
