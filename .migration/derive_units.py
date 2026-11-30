@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive migration units and waves (plan step s3.5-units) from the signed mapping spec.
 
-Reads only committed files: .migration/{mapping_spec,census,data_profile,source_fingerprint,
+Reads only committed files: .migration/{allowed_targets,mapping_spec,census,data_profile,source_fingerprint,
 recon_tolerances,conformance.md,NOTES.md,plugin_sha} and the addons tree. Writes
 .migration/units.json and the "## s3.5 units and waves" section of .migration/NOTES.md.
 `--check` re-derives and exits 1 when either committed output differs.
@@ -41,7 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MIG = ROOT / '.migration'
 SIGNED_MAPPING_SHA256 = 'c0b93dad9526fc8f02df6b8199436d76da9f938a05ccadc98ab3adb7a35202a7'
-TARGET_DB = 'odoo_unt13'
+TARGET_DB, = json.loads((MIG / 'allowed_targets.json').read_text())['databases']
 FIXTURE_MANIFEST = '.migration/fixtures/odoo_fixture.json'
 SHARED_LOADER = '.migration/load/load_unit.py'
 BATCH_MAX_UNITS = 5
