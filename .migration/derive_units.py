@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive migration units and waves (plan step s3.5-units) from the signed mapping spec.
 
-Reads only committed files: .migration/{mapping_spec,census,data_profile,source_fingerprint,
+Reads only committed files: .migration/{allowed_targets,mapping_spec,census,data_profile,source_fingerprint,
 recon_tolerances,conformance.md,NOTES.md,plugin_sha} and the addons tree. Writes
 .migration/units.json and the "## s3.5 units and waves" section of .migration/NOTES.md.
 `--check` re-derives and exits 1 when either committed output differs.
@@ -41,11 +41,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MIG = ROOT / '.migration'
 SIGNED_MAPPING_SHA256 = 'c0b93dad9526fc8f02df6b8199436d76da9f938a05ccadc98ab3adb7a35202a7'
-TARGET_DB = 'odoo_unt13'
+TARGET_DB = json.loads((MIG / 'allowed_targets.json').read_text())['databases'][0]
 FIXTURE_MANIFEST = '.migration/fixtures/odoo_fixture.json'
 SHARED_LOADER = '.migration/load/load_unit.py'
 BATCH_MAX_UNITS = 5
 NOTES_HEADING = '## s3.5 units and waves'
+PURCHASE_TARGETS = {
+    'purchaseOrder': 'odoo_booth_po',
+    'purchaseOrderLine': 'odoo_booth_po',
+    'productTemplateAttributeValuePurchaseOrderLineRel': 'odoo_booth_po',
+}
+
+
+def write_target(unit, collection):
+    return f'{PURCHASE_TARGETS.get(unit, TARGET_DB)}.{collection}'
 
 # (table, column) -> where installed code sets it; these never-filled references still order.
 WRITE_PATH_SETTERS = {
@@ -610,7 +619,7 @@ def derive():
             bid = f'w{w}-b{i + 1:02d}'
             nf = sorted({f['stat'] for u in chunk for f in forward[u] if f['kind'] == 'never_filled'})
             b = {'id': bid, 'units': chunk,
-                 'write_targets': sorted(f'{TARGET_DB}.{n}' for u in chunk for n in units[u]), **base_batch}
+                 'write_targets': sorted(write_target(u, n) for u in chunk for n in units[u]), **base_batch}
             if nf:
                 b['never_filled_refs'] = nf
             batches.append(b)
@@ -624,7 +633,7 @@ def derive():
             'collections': [{'collection': n, 'root_table': colls[n]['root_table'],
                              'embedded_tables': [e['child_table'] for e in colls[n]['embeds']],
                              'rows': {t: rows[t] for t in coll_tables[n]}} for n in units[u]],
-            'write_targets': sorted(f'{TARGET_DB}.{n}' for n in units[u]),
+            'write_targets': sorted(write_target(u, n) for n in units[u]),
             'depends_on': [{'unit': d, 'via': sorted(v, key=lambda x: (x['collection'], x['table'], x['column']))}
                            for d, v in sorted(deps[u].items(), key=lambda kv: position[kv[0]])],
             'forward_refs': sorted(forward[u], key=lambda f: (f['kind'], f['stat'])),

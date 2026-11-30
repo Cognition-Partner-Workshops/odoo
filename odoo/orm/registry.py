@@ -304,7 +304,9 @@ class Registry(Mapping[str, type["BaseModel"]]):
         self.updated_modules: list[str] = []         # installed/updated modules
         self.uninstalling_modules: set[str] = set()  # modules being uninstalled
 
+        from .storage_slice import load_slices  # noqa: PLC0415
         self.db_name = db_name
+        self.storage_slices = load_slices(db_name)
         self._db: Connection = sql_db.db_connect(db_name, readonly=False)
         self._db_readonly: Connection | None = None
         self._db_readonly_failed_time: float | None = None
@@ -843,7 +845,7 @@ class Registry(Mapping[str, type["BaseModel"]]):
 
             for model in models:
                 model._auto_init()
-                if model._storage != 'mongodb':
+                if model._storage != 'mongodb' or model._storage_slice_mode:
                     model.init()
 
             env['ir.model']._reflect_models(model_names)
@@ -1065,7 +1067,7 @@ class Registry(Mapping[str, type["BaseModel"]]):
             # recreate missing tables
             for name in missing:
                 _logger.info("Recreate table of model %s.", name)
-                if env[name]._storage != 'mongodb':
+                if env[name]._storage != 'mongodb' or env[name]._storage_slice_mode:
                     env[name].init()
             env.flush_all()
             # check again, and log errors if tables are still missing

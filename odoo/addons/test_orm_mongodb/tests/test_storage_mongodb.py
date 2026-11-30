@@ -1,8 +1,12 @@
 import datetime as dt
+import json
 import os
 import unittest
 from decimal import Decimal
-from unittest.mock import patch
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import psycopg2.errors
 import pymongo.collection
@@ -12,7 +16,7 @@ from bson.decimal128 import Decimal128
 from odoo import Command, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.orm import storage_mongodb
+from odoo.orm import storage_mongodb, storage_slice
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import SQL, mute_logger, sql
 from odoo.tools.translate import TranslationImporter
@@ -56,6 +60,188 @@ class TestStorageMongodb(TransactionCase):
             self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth')
             os.environ['ODOO_MONGODB_DATABASE'] = 'odoo_booth_po'
             self.assertEqual(storage_mongodb.get_database().name, 'odoo_booth_po')
+
+    def test_cold_slice_config_is_database_scoped_and_disjoint(self):
+        slices = {
+            'sales': {'models': ['sale.order', 'sale.order.line'], 'mode': 'reads'},
+            'purchase': {'models': ['purchase.order'], 'mode': 'writes'},
+        }
+        with TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'slices.json'
+            with patch.dict(os.environ, {'ODOO_MONGODB_SLICE_CONFIG': str(config)}):
+                config.write_text(json.dumps({'postgres_database': 'booth', 'slices': slices}))
+                self.assertEqual(storage_slice.load_slices('other'), {})
+                self.assertEqual(storage_slice.load_slices('booth'), {
+                    'sale.order': ('sales', 'reads'), 'sale.order.line': ('sales', 'reads'),
+                    'purchase.order': ('purchase', 'writes'),
+                })
+                slices['purchase']['models'].append('sale.order.line')
+                config.write_text(json.dumps({'postgres_database': 'booth', 'slices': slices}))
+                with self.assertRaisesRegex(ValueError, 'duplicate storage slice model'):
+                    storage_slice.load_slices('booth')
+
+    def test_slice_fence_compares_decimal_values_not_scales(self):
+        def document(quantity):
+            return {'line': [{'id': 1, 'quantity': Decimal128(quantity)}]}
+
+        canonical = storage_slice._canonical_document
+        self.assertEqual(canonical(document('11.00')), canonical(document('11.0')))
+        self.assertNotEqual(canonical(document('11.00')), canonical(document('11.01')))
+
+    def test_fence_accepts_remote_uri_only_for_allowlisted_database(self):
+        uri = 'mongodb://booth.example.invalid:27017'
+        with (
+            patch.dict(os.environ, {'ODOO_MONGODB_URI': uri}),
+            patch.object(storage_mongodb, '_client') as client,
+        ):
+            with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': 'odoo_booth_po'}):
+                with self.assertRaisesRegex(ValueError, 'Unknown storage slice'):
+                    storage_slice.fence(self.env, 'unknown')
+                client.assert_called_once_with(uri)
+                client.return_value.get_database.assert_called_once_with('odoo_booth_po')
+            client.reset_mock()
+            with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': 'not_allowlisted'}):
+                with self.assertRaisesRegex(storage_mongodb.StorageError, 'is not allowed'):
+                    storage_slice.fence(self.env, 'unknown', seed=True)
+                client.assert_not_called()
+
+    def test_fence_reconciles_only_embedded_relations_owned_by_slice(self):
+        model = SimpleNamespace(
+            _table='purchase_order',
+            _fields={
+                name: SimpleNamespace(
+                    store=True, type='many2many', relation=table,
+                    model_name='purchase.order', comodel_name=comodel,
+                )
+                for name, table, comodel in (
+                    ('invoice_ids', 'account_move_purchase_order_rel', 'account.move'),
+                    ('picking_ids', 'purchase_order_stock_picking_rel', 'stock.picking'),
+                )
+            },
+        )
+        env = MagicMock()
+        env.registry.storage_slices = {'purchase.order': ('purchase', 'reads')}
+        env.__getitem__.return_value = model
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.side_effect = [[(42,)], [(42, 9)]]
+        layout = {'collection': 'purchaseOrder', 'paths': {'id': '_id'}}
+        collection = MagicMock()
+        collection.find.return_value = [{'_id': 42, 'stockPickingRel': [{'stockPickingId': 9}]}]
+        target = {storage_mongodb.collection_prefix(env.cr.dbname) + 'purchaseOrder': collection}
+
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=['account_move_purchase_order_rel']),
+        ):
+            storage_slice.fence(env, 'purchase')
+            queries = [str(call.args[0]) for call in env.cr.execute.call_args_list]
+            self.assertNotIn('account_move_purchase_order_rel', ' '.join(queries))
+            self.assertIn('purchase_order_stock_picking_rel', queries[0])
+            self.assertIn('purchase_order_stock_picking_rel', queries[-1])
+            collection.find.return_value = [{'_id': 42}]
+            env.cr.fetchall.side_effect = [[(42,)], [(42, 9)]]
+            with self.assertRaisesRegex(ValueError, 'differs between PostgreSQL and MongoDB: purchaseOrder'):
+                storage_slice.fence(env, 'purchase')
+
+    def test_fence_preserves_junction_already_served_by_mongodb(self):
+        field = SimpleNamespace(
+            store=True, type='many2many', relation='sale_order_line_stock_route_rel',
+            model_name='sale.order.line', comodel_name='stock.route',
+            column1='sale_order_line_id', column2='stock_route_id',
+        )
+        line = SimpleNamespace(
+            _table='sale_order_line', _storage=None, _fields={'route_ids': field},
+            _storage_slice_mode='source', _shadow_relations=(),
+        )
+        route = SimpleNamespace(
+            _table='stock_route', _storage='mongodb', _fields={},
+            _storage_slice_mode=None, _shadow_relations=(),
+        )
+        models = {'sale.order.line': line, 'stock.route': route}
+        env = MagicMock()
+        env.registry.models = models
+        env.registry.storage_slices = {'sale.order.line': ('sales', 'source')}
+        env.registry.__getitem__.side_effect = models.__getitem__
+        env.__getitem__.side_effect = models.__getitem__
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.side_effect = [[], [(42, 8)]]
+        layout = {'collection': 'saleOrderLine', 'paths': {'id': '_id'}}
+        root = MagicMock()
+        root.find.return_value = []
+        junction = MagicMock()
+        junction.find.return_value = [{'saleOrderLineId': 42, 'stockRouteId': 9}]
+        prefix = storage_mongodb.collection_prefix(env.cr.dbname)
+        target = {prefix + 'saleOrderLine': root, prefix + 'saleOrderLineStockRouteRel': junction}
+
+        self.assertEqual(storage_mongodb.relation_layout(field, env)['collection'], 'saleOrderLineStockRouteRel')
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, '_spec_children', return_value={}),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=[]) as existing_tables,
+        ):
+            with self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {field.relation}'):
+                storage_slice.fence(env, 'sales', seed=True)
+            env.cr.execute.assert_not_called()
+            root.delete_many.assert_not_called()
+            existing_tables.return_value = [field.relation]
+            storage_slice.fence(env, 'sales', seed=True)
+        self.assertEqual(junction.mock_calls, [])
+        self.assertNotIn(field.relation, ' '.join(str(call.args[0]) for call in env.cr.execute.call_args_list))
+
+    def test_fence_rejects_missing_external_relation_mirror(self):
+        relation = 'stock_reference_purchase_rel'
+        purchase = SimpleNamespace(
+            _table='purchase_order',
+            _fields={'reference_ids': SimpleNamespace(
+                store=True, type='many2many', relation=relation,
+                model_name='purchase.order', comodel_name='stock.reference',
+            )},
+        )
+        stock = SimpleNamespace(_table='stock_reference', _storage='mongodb')
+        models = {'purchase.order': purchase, 'stock.reference': stock}
+        env = MagicMock()
+        env.registry.models = models
+        env.registry.storage_slices = {'purchase.order': ('purchase', 'source')}
+        env.__getitem__.side_effect = models.__getitem__
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.return_value = []
+        layout = {'collection': 'purchaseOrder', 'paths': {'id': '_id'}}
+        collection = MagicMock()
+        collection.find.return_value = []
+        target = {storage_mongodb.collection_prefix(env.cr.dbname) + 'purchaseOrder': collection}
+
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=[]),
+            self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {relation}'),
+        ):
+            storage_slice.fence(env, 'purchase', seed=True)
+        env.cr.execute.assert_not_called()
+        collection.delete_many.assert_not_called()
+
+    def test_fence_rejects_split_embedded_models_before_seeding(self):
+        models = {
+            'sale.order': SimpleNamespace(_table='sale_order'),
+            'sale.order.line': SimpleNamespace(_table='sale_order_line'),
+        }
+        env = MagicMock()
+        env.__getitem__.side_effect = models.__getitem__
+        env.registry.models = models
+        env.registry.storage_slices = {
+            'sale.order': ('orders', 'source'),
+            'sale.order.line': ('lines', 'source'),
+        }
+        with patch.object(storage_mongodb, 'get_database') as database:
+            for name in ('orders', 'lines'):
+                with self.subTest(slice=name), self.assertRaisesRegex(
+                    ValueError, "must include 'sale_order' and its embedded table 'sale_order_line' together",
+                ):
+                    storage_slice.fence(env, name, seed=True)
+            env.cr.execute.assert_not_called()
+            database.return_value.__getitem__.assert_not_called()
 
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({
