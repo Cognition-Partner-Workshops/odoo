@@ -381,7 +381,7 @@
      "write_targets": [
       "odoo_booth.productTemplateAttributeExcludedValueIdsRel",
       "odoo_booth.productTemplateAttributeLine",
-      "odoo_booth.productTemplateAttributeValuePurchaseOrderLineRel",
+      "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel",
       "odoo_booth.productTemplateAttributeValueSaleOrderLineRel",
       "odoo_booth.templateAttributeValueStockMoveRel"
      ],
@@ -508,7 +508,7 @@
      ],
      "write_targets": [
       "odoo_booth.productAttributeCustomValue",
-      "odoo_booth.purchaseOrderLine",
+      "odoo_unt13.purchaseOrderLine",
       "odoo_booth.stockPicking"
      ],
      "fixture_manifest": ".migration/fixtures/odoo_fixture.json",
@@ -4176,7 +4176,7 @@
     }
    ],
    "write_targets": [
-    "odoo_booth.productTemplateAttributeValuePurchaseOrderLineRel"
+    "odoo_unt13.productTemplateAttributeValuePurchaseOrderLineRel"
    ],
    "depends_on": [],
    "forward_refs": [
@@ -5731,7 +5731,7 @@
     }
    ],
    "write_targets": [
-    "odoo_booth.purchaseOrderLine"
+    "odoo_unt13.purchaseOrderLine"
    ],
    "depends_on": [
     {
