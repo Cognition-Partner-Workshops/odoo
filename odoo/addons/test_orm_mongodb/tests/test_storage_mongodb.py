@@ -42,6 +42,14 @@ class TestStorageMongodb(TransactionCase):
 
     # -- documents and shadow table ------------------------------------------
 
+    def test_database_override_must_match_allowlist(self):
+        database = storage_mongodb.get_database().name
+        with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': database}):
+            self.assertEqual(storage_mongodb.get_database().name, database)
+        with patch.dict(os.environ, {'ODOO_MONGODB_DATABASE': database + '_other'}):
+            with self.assertRaisesRegex(storage_mongodb.StorageError, 'is not allowed'):
+                storage_mongodb.get_database()
+
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({
             'company_id': self.company.id,
