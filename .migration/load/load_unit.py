@@ -7,7 +7,7 @@
 
 The run's one shared loader (units.json ``shared_loader``): later batches call it, never a copy.
 The unit's collections come from .migration/units.json and must all be write targets of the unit in the
-allowed target database (the only entry of .migration/allowed_targets.json);
+allowed target database selected by ODOO_MONGODB_DATABASE (default: first entry of .migration/allowed_targets.json);
 rows, field targets, embeds and indexes come from the signed .migration/mapping_spec.json, read through
 odoo.orm.storage_mongodb so its sha256 is checked. Values go through the storage path's own encoder, so a
 loaded document is what ``_storage = 'mongodb'`` writes: ``_id`` = id, NULL columns omitted
@@ -44,7 +44,7 @@ from odoo.orm import storage_mongodb  # noqa: E402
 
 UNITS = ROOT / '.migration' / 'units.json'
 ALLOWED = ROOT / '.migration' / 'allowed_targets.json'
-TARGET_DB = storage_mongodb.allowed_database()
+TARGET_DB = storage_mongodb.database_name()
 
 
 def connect_target(secret_name, unit_id):
