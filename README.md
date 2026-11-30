@@ -31,6 +31,42 @@ To learn the software, we recommend the [Odoo eLearning](https://www.odoo.com/sl
 or [Scale-up, the business game](https://www.odoo.com/page/scale-up-business-game).
 Developers can start with [the developer tutorials](https://www.odoo.com/documentation/master/developer/howtos.html).
 
+## Purchase MongoDB booth demo
+
+The demo switches only purchase-order headers. Order lines, receipts, and vendor
+bills stay on PostgreSQL. Use the booth Odoo virtualenv, a preloaded
+`odoo_booth_po` PostgreSQL clone (port 5433) and Atlas database, and the
+provisioned `MONGODB_ATLAS_URI`. See the [shared cutover guide](doc/mongodb-booth-cutover.md)
+for how the fence and modes work.
+
+From the repository root:
+
+```bash
+FLIP=.migration/booth_purchase_flip.py
+python "$FLIP" atlas init      # Once per checkout: create a local source-mode config
+python "$FLIP" atlas status
+python "$FLIP" atlas reads     # source → reads
+python "$FLIP" atlas writes    # reads → writes
+python "$FLIP" atlas rollback  # reads or writes → source
+```
+
+Stop Odoo and every other writer before **each** transition. The runner checks
+parity without reseeding and leaves the mode unchanged if the fence fails.
+After each successful transition, run `python "$FLIP" atlas start` in a
+background shell. Open [Odoo on port 8074](http://127.0.0.1:8074/web/login);
+the startup log shows which stores serve reads and writes. For a local dry run,
+use `local` instead of `atlas`, with the separately preloaded
+`odoo_booth_po_cutover_test` clone and local MongoDB on port 27017 (Odoo port 8075).
+
+With Atlas writes active, `python .migration/booth_purchase_rpc.py` creates and
+confirms an RFQ as `demo_po` and checks the Atlas document. Use `--verify ORDER_ID`
+to read an existing order without creating another. Set
+`ODOO_BOOTH_PO_CREDENTIALS_FILE` to the provisioned local encrypted login file
+and provide `ODOO_PG_RO_DSN` through the environment. Run live reconciliation
+without reloading data with `python .migration/booth_purchase_recon.py EVIDENCE_DIR`
+(requires the booth recon environment and migration plugin checkout). Keep the
+login file, generated mode files, and evidence out of Git.
+
 ## Security
 
 If you believe you have found a security issue, check our [Responsible Disclosure page](https://www.odoo.com/security-report)
