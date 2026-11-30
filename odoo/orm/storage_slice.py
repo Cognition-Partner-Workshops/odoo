@@ -81,15 +81,24 @@ def fence(env, name, *, seed=False):
     relations = mongo._spec_relations()
     root_collections = {layout['collection'] for layout in layouts.values() if 'embed' not in layout}
     relation_tables = set()
+    external_embeds = set()
     for model in models.values():
         for field in model._fields.values():
             if not (field.store and field.type == 'many2many' and field.relation in relations):
                 continue
             spec, embed = relations[field.relation]
+            external = external_mongo_relation(env.registry, field)
             if embed is not None and spec['collection'] not in root_collections:
+                if not external or field.relation in mongo._mirrored_relations(env.registry):
+                    external_embeds.add(field.relation)
                 continue
-            if not external_mongo_relation(env.registry, field) or sql.table_exists(env.cr, field.relation):
+            if not external or sql.table_exists(env.cr, field.relation):
                 relation_tables.add(field.relation)
+    if external_embeds and (missing := external_embeds.difference(sql.existing_tables(env.cr, external_embeds))):
+        raise ValueError(
+            f'Storage slice {name!r} is missing PostgreSQL relation tables: {", ".join(sorted(missing))}. '
+            'Prepare the PostgreSQL shadow schema before switching modes.'
+        )
     tables = set(models) | relation_tables
     env.cr.execute(SQL('LOCK TABLE %s IN SHARE MODE', SQL(', ').join(SQL.identifier(table) for table in sorted(tables))))
 

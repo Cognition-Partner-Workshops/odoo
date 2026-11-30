@@ -132,6 +132,7 @@ class TestStorageMongodb(TransactionCase):
         with (
             patch.object(storage_mongodb, '_layout', return_value=layout),
             patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=['account_move_purchase_order_rel']),
         ):
             storage_slice.fence(env, 'purchase')
             queries = [str(call.args[0]) for call in env.cr.execute.call_args_list]
@@ -142,6 +143,48 @@ class TestStorageMongodb(TransactionCase):
             env.cr.fetchall.side_effect = [[(42,)], [(42, 9)]]
             with self.assertRaisesRegex(ValueError, 'differs between PostgreSQL and MongoDB: purchaseOrder'):
                 storage_slice.fence(env, 'purchase')
+
+    def test_fence_rejects_missing_external_relation_mirror(self):
+        relation = 'stock_reference_purchase_rel'
+        purchase = SimpleNamespace(
+            _table='purchase_order',
+            _storage_slice_mode='source',
+            _shadow_relations=(),
+            _fields={'reference_ids': SimpleNamespace(
+                store=True, type='many2many', relation=relation,
+                model_name='purchase.order', comodel_name='stock.reference',
+            )},
+        )
+        stock = SimpleNamespace(
+            _table='stock_reference', _storage='mongodb', _storage_slice_mode=None,
+            _fields={}, _shadow_relations=(),
+        )
+        models = {'purchase.order': purchase, 'stock.reference': stock}
+        env = MagicMock()
+        env.registry.models = models
+        env.registry.storage_slices = {'purchase.order': ('purchase', 'source')}
+        env.registry.__getitem__.side_effect = models.__getitem__
+        env.__getitem__.side_effect = models.__getitem__
+        env.cr.dbname = self.env.cr.dbname
+        env.cr.fetchall.return_value = []
+        layout = {'collection': 'purchaseOrder', 'paths': {'id': '_id'}}
+        collection = MagicMock()
+        collection.find.return_value = []
+        target = {storage_mongodb.collection_prefix(env.cr.dbname) + 'purchaseOrder': collection}
+
+        with (
+            patch.object(storage_mongodb, '_layout', return_value=layout),
+            patch.object(storage_mongodb, 'get_database', return_value=target),
+            patch.object(sql, 'existing_tables', return_value=[]),
+        ):
+            storage_slice.fence(env, 'purchase')
+            env.cr.execute.reset_mock()
+            purchase._shadow_relations = ('reference_ids',)
+            env.registry.__dict__.pop('_mongodb_mirrored_relations', None)
+            with self.assertRaisesRegex(ValueError, f'missing PostgreSQL relation tables: {relation}'):
+                storage_slice.fence(env, 'purchase', seed=True)
+            env.cr.execute.assert_not_called()
+            collection.delete_many.assert_not_called()
 
     def test_fence_rejects_split_embedded_models_before_seeding(self):
         models = {
