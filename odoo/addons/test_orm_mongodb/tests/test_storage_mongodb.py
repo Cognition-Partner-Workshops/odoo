@@ -135,6 +135,27 @@ class TestStorageMongodb(TransactionCase):
             with self.assertRaisesRegex(ValueError, 'differs between PostgreSQL and MongoDB: purchaseOrder'):
                 storage_slice.fence(env, 'purchase')
 
+    def test_fence_rejects_split_embedded_models_before_seeding(self):
+        models = {
+            'sale.order': SimpleNamespace(_table='sale_order'),
+            'sale.order.line': SimpleNamespace(_table='sale_order_line'),
+        }
+        env = MagicMock()
+        env.__getitem__.side_effect = models.__getitem__
+        env.registry.models = models
+        env.registry.storage_slices = {
+            'sale.order': ('orders', 'source'),
+            'sale.order.line': ('lines', 'source'),
+        }
+        with patch.object(storage_mongodb, 'get_database') as database:
+            for name in ('orders', 'lines'):
+                with self.subTest(slice=name), self.assertRaisesRegex(
+                    ValueError, "must include 'sale_order' and its embedded table 'sale_order_line' together",
+                ):
+                    storage_slice.fence(env, name, seed=True)
+            env.cr.execute.assert_not_called()
+            database.return_value.__getitem__.assert_not_called()
+
     def test_create_writes_spec_layout(self):
         lock = self.Lock.create({
             'company_id': self.company.id,
